@@ -1,0 +1,52 @@
+name: Build VI.QSSR
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out VI.QSSR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check out the PS5 Payload SDK
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ps5-payload-dev/sdk
+          ref: dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0
+          path: .tools/sdk
+          persist-credentials: false
+
+      - name: Install LLVM and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-19 llvm-19 lld-19 python3-venv
+          llvm-config-19 --bindir >> "$GITHUB_PATH"
+          /usr/bin/python3 -m venv "$RUNNER_TEMP/vi-qssr-venv"
+          "$RUNNER_TEMP/vi-qssr-venv/bin/python" -m pip install --only-binary=:all: unicorn==2.1.4
+          echo "$RUNNER_TEMP/vi-qssr-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Build the SDK
+        run: make -C .tools/sdk install LLVM_CONFIG=llvm-config-19 DESTDIR="$GITHUB_WORKSPACE/.tools/ps5-payload-sdk"
+
+      - name: Build VI.QSSR.elf
+        run: python -B build.py --tools .tools
+
+      - name: Run offline tests
+        run: python -B test.py
+
+      - name: Upload VI.QSSR.elf
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: out/VI.QSSR.elf
+          archive: false
+          if-no-files-found: error
