@@ -4,11 +4,21 @@ Adds **QSSR (Quick Spectral Super Resolution)** to Grand Theft Auto VI.
 
 Requires a jailbroken base PS5 and GTA VI **01.003.001** (`PPSA01547`).
 
+## Setup
+
 1. Place `libScePsmlMfsr2b.prx` (not included) in `/data/VI-QSSR/` or `/data/QSSR/`.
 2. Load `VI.QSSR.elf` before starting GTA VI.
 3. Enable QSSR under **Settings → Display → Upscaling**.
 
 VI.QSSR always saves settings and logs in `/data/VI-QSSR/`.
+
+## Module compatibility
+
+VI.QSSR was tested with version **1.1** of `libScePsmlMfsr2b.prx`.
+
+**SHA-256** `3e038374368d196c9bc42cc0167e80a63f29d4413d7110e4233b3bfb3ae25a18`
+
+VI.QSSR can load other builds if all eight required exports pass validation. If you use an untested build, you’ll see a warning once per game launch.
 
 ![QSSR settings showing 1112p input, 1440p output and sharpness 15](images/upscaling.png)
 
