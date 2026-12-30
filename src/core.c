@@ -63,7 +63,6 @@ static void run_core(pid_t pid, uint64_t base, uint64_t cr3) {
     (void)eboot_base;
     qs_begin_launch(g_gta_title);
     if (!qs_available) return;
-    lg("Selected %s",qs_module_path);
     int peer=le_running();
     if (!compatible(peer)) {
         notify("QSSR skipped. Check Leonida resolution and Pro settings.");

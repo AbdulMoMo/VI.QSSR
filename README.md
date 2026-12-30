@@ -2,10 +2,17 @@
 
 Adds **QSSR (Quick Spectral Super Resolution)** to Grand Theft Auto VI.
 
-Requires a jailbroken base PS5. VI.QSSR supports GTA VI **01.003.001** and **01.002.001** (`PPSA01547` and `PPSA38500`).
+**v0.2.7** adds support for GTA VI **01.002.001** alongside **01.003.001**. The same ELF detects the game version automatically on both `PPSA01547` and `PPSA38500`.
 
 > [!NOTE]
-> VI.QSSR requires a dumped copy of the game. Unmodified PSN and retail copies are unsupported.
+> VI.QSSR requires a jailbroken base PS5 and a dumped copy of the game. Unmodified PSN and retail copies are unsupported.
+
+## Compatibility
+
+I tested VI.QSSR on my own PS5 running firmware **14.23**. I suspect **12.00** is the minimum firmware for the QSSR module, but I haven’t confirmed it.
+
+- **01.002.001** — Run VI.QSSR without Leonida to use the Upscaling menu.
+- **01.003.001** — Run VI.QSSR on its own or alongside [Leonida Enhanced Edition](https://github.com/lowbit/leonida-enhanced-edition). The latest version I’ve tested is **3.3.0**.
 
 ## Setup
 
@@ -13,7 +20,7 @@ Requires a jailbroken base PS5. VI.QSSR supports GTA VI **01.003.001** and **01.
 2. Load `VI.QSSR.elf` before starting GTA VI.
 3. Enable QSSR under **Settings → Display → Upscaling**.
 
-VI.QSSR always saves settings and logs in `/data/VI-QSSR/`.
+VI.QSSR saves settings and logs in `/data/VI-QSSR/`. You can check the selected PRX path and SHA-256 in `payload.log`.
 
 ## Image quality
 
@@ -33,4 +40,12 @@ VI.QSSR can load other builds if all eight required exports pass validation. If 
 
 ![QSSR settings showing 1112p input, 1440p output and sharpness 15](images/upscaling.png)
 
-[GPL-3.0](LICENSE) · [Credits](THIRD_PARTY_NOTICES.md)
+## Credits
+
+- [exploitizm](https://github.com/exploitizm) — GTA VI **01.002.001** support ([#8](https://github.com/Clippy95/VI.QSSR/pull/8)).
+- [Leonida Enhanced Edition 3.3.0](https://github.com/lowbit/leonida-enhanced-edition) and VI-Patch 1.9.5 — startup and settings menu code. See the [original contributor credits](https://github.com/lowbit/leonida-enhanced-edition/blob/v1.2.0/README.md#credits).
+- Swordpdf — named settings using the option lists documented in [ps5-mvfg](https://github.com/Swordpdf/ps5-mvfg).
+- Thomas Pornin — [BearSSL](https://bearssl.org/) SHA-256 implementation ([MIT license](third_party/bearssl/LICENSE)).
+- [PS5 Payload SDK](https://github.com/ps5-payload-dev/sdk) — build tools at revision `dfcd88c`.
+
+[GPL-3.0](LICENSE)

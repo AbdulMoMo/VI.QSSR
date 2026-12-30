@@ -18,6 +18,10 @@ enum { QS_PSML_EXPORTS(QS_INDEX) QS_EXPORT_COUNT };
 #undef QS_INDEX
 
 struct qs_offsets { uint32_t rva[QS_EXPORT_COUNT]; };
+struct qs_module_info {
+    struct qs_offsets offsets;
+    uint8_t sha256[32];
+};
 #define QS_OFFSET(field,nid,offset) offset,
 static const struct qs_offsets qs_reference={{QS_PSML_EXPORTS(QS_OFFSET)}};
 #undef QS_OFFSET

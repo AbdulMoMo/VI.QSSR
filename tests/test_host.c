@@ -16,14 +16,15 @@ static int checked,preloaded,qs_available,reads,lookups,stops,notice_count;
 static enum qs_module_result file_result,alt_result;
 static char notice[256];
 static int moved;
-static enum qs_module_result qs_verify_module(const char *path,size_t n,const uint8_t digest[32],struct qs_offsets *out) {
+static enum qs_module_result qs_verify_module(const char *path,size_t n,const uint8_t digest[32],struct qs_module_info *out) {
     assert(n==927818 && digest[0]==0x3e && digest[31]==0x18);
     ++checked;
     int primary=!strcmp(path,"/data/VI-QSSR/libScePsmlMfsr2b.prx");
     assert(primary || !strcmp(path,"/data/QSSR/libScePsmlMfsr2b.prx"));
     enum qs_module_result result=primary ? file_result : alt_result;
-    *out=qs_reference;
-    if (result==QS_FILE_UNTESTED) out->rva[QS_IDX_dispatch]+=primary ? 0x220 : 0x440;
+    out->offsets=qs_reference;
+    memset(out->sha256,primary ? 0xab : 0x04,sizeof out->sha256);
+    if (result==QS_FILE_UNTESTED) out->offsets.rva[QS_IDX_dispatch]+=primary ? 0x220 : 0x440;
     return result;
 }
 static uint64_t g_base;
@@ -62,7 +63,16 @@ static int qs_put(uint64_t addr,const void *value,size_t n) {
     assert(stopped);
     return ++writes!=fail;
 }
-static void lg(const char *s,...) { (void)s; }
+static char selection[256];
+static int selections;
+static void lg(const char *s,...) {
+    if (strncmp(s,"Selected ",9)) return;
+    ++selections;
+    va_list args;
+    va_start(args,s);
+    vsnprintf(selection,sizeof selection,s,args);
+    va_end(args);
+}
 static void notify(const char *s,...) {
     ++notice_count;
     va_list args;
@@ -178,6 +188,7 @@ int main(void) {
         qs_installed=qs_waiting=1;    /* the previous game had a valid module */
         file_result=(enum qs_module_result)primary;
         alt_result=(enum qs_module_result)alt;
+        selections=0;
         qs_begin_launch("PPSA01547");
         assert(checked==(primary==QS_FILE_OK ? 2 : 3));
         int tested=primary==QS_FILE_OK || alt==QS_FILE_OK;
@@ -186,6 +197,11 @@ int main(void) {
         qs_start();
         if (tested || primary==QS_FILE_UNTESTED || alt==QS_FILE_UNTESTED) {
             const char *want=primary==(tested ? QS_FILE_OK : QS_FILE_UNTESTED) ? QS_MODULE_PATH : QS_ALT_MODULE_PATH;
+            char expected[256];
+            snprintf(expected,sizeof expected,"Selected %s (%s) SHA-256 %s",want,tested ? "tested" : "untested",
+                     !strcmp(want,QS_MODULE_PATH) ? "abababababababababababababababababababababababababababababababab"
+                                                  : "0404040404040404040404040404040404040404040404040404040404040404");
+            assert(selections==1 && !strcmp(selection,expected));
             struct qs_state initial;
             assert(qs_available && qs_installed && !strcmp(qs_module_path,want));
             if (!loaded) {
@@ -205,6 +221,7 @@ int main(void) {
             continue;
         }
         qs_tick(100);
+        assert(!selections);
         assert(!qs_publish(&higher));
         assert(!qs_available && !qs_module_path && !qs_installed && !qs_waiting);
         int error=primary==QS_FILE_MISSING ? alt : primary;
@@ -221,7 +238,7 @@ int main(void) {
         qs_start();
         assert(checked==4 && qs_available && qs_installed && writes==NR && notice_count==1);
     }
-    puts("Both PRX paths, tested priority, moved exports, warning, settings and failure messages passed");
+    puts("Both PRX paths, SHA-256 logging, tested priority, moved exports, warning, settings and failure messages passed");
     reset(); file_result=QS_FILE_UNTESTED; preloaded=1;
     qs_begin_launch("PPSA01547"); qs_start();
     assert(!writes && !qs_available && !qs_installed && notice_count==2 && strstr(notice,"exports differ"));

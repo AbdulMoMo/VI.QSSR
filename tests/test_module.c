@@ -95,23 +95,39 @@ static void check_symbols(void) {
 #undef VALID
 }
 
+static void check_hash(void) {
+    static const uint8_t expected[32]={
+        0xba,0x78,0x16,0xbf,0x8f,0x01,0xcf,0xea,0x41,0x41,0x40,0xde,0x5d,0xae,0x22,0x23,
+        0xb0,0x03,0x61,0xa3,0x96,0x17,0x7a,0x9c,0xb4,0x10,0xff,0x61,0xf2,0x00,0x15,0xad
+    };
+    uint8_t digest[32];
+    FILE *f=tmpfile();
+    assert(f && fwrite("abc",1,3,f)==3);
+    assert(qs_file_sha256(f,3,digest) && !memcmp(digest,expected,sizeof digest));
+    assert(!qs_file_sha256(f,4,digest));
+    fclose(f);
+}
+
 int main(int argc,char **argv) {
     check_symbols();
-    struct qs_offsets off={0};
-    assert(qs_verify_module("README.md",QS_MODULE_BYTES,qs_module_sha256,&off)==QS_FILE_INVALID);
-    assert(qs_verify_module("src/obj/nonexistent.prx",QS_MODULE_BYTES,qs_module_sha256,&off)==QS_FILE_MISSING);
+    check_hash();
+    struct qs_module_info file;
+    assert(qs_verify_module("README.md",QS_MODULE_BYTES,qs_module_sha256,&file)==QS_FILE_INVALID);
+    assert(qs_verify_module("src/obj/nonexistent.prx",QS_MODULE_BYTES,qs_module_sha256,&file)==QS_FILE_MISSING);
     puts("Moved exports, missing functions, wrong library, invalid ranges and malformed metadata passed");
     if (argc==2) {
         const char *path=argv[1];
-        assert(qs_verify_module(path,QS_MODULE_BYTES,qs_module_sha256,&off)==QS_FILE_OK);
+        assert(qs_verify_module(path,QS_MODULE_BYTES,qs_module_sha256,&file)==QS_FILE_OK);
+        assert(!memcmp(file.sha256,qs_module_sha256,sizeof file.sha256));
         /* Exercise the untested path using this same file and a different
            reference. Never modify the module, even in a temporary copy. */
         uint8_t other[32]={0};
-        assert(qs_verify_module(path,QS_MODULE_BYTES,other,&off)==QS_FILE_UNTESTED);
-        assert(!memcmp(&off,&qs_reference,sizeof off));
-        memset(&off,0,sizeof off);
-        assert(qs_verify_module(path,QS_MODULE_BYTES+1,qs_module_sha256,&off)==QS_FILE_UNTESTED);
-        assert(!memcmp(&off,&qs_reference,sizeof off));
+        assert(qs_verify_module(path,QS_MODULE_BYTES,other,&file)==QS_FILE_UNTESTED);
+        assert(!memcmp(&file.offsets,&qs_reference,sizeof file.offsets));
+        assert(!memcmp(file.sha256,qs_module_sha256,sizeof file.sha256));
+        assert(qs_verify_module(path,QS_MODULE_BYTES+1,qs_module_sha256,&file)==QS_FILE_UNTESTED);
+        assert(!memcmp(&file.offsets,&qs_reference,sizeof file.offsets));
+        assert(!memcmp(file.sha256,qs_module_sha256,sizeof file.sha256));
         puts("Reference PRX fingerprint and public table agree on all eight exports");
     }
 }

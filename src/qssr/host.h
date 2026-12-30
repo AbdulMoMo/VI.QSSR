@@ -1,4 +1,4 @@
-/* Base PS5 renderer, GTA VI 01.003.001. */
+/* Base PS5 renderer, compiled once per supported GTA VI version. */
 #include "game_build.h"
 #include "qssr.h"
 #include "exports.h"
@@ -48,6 +48,17 @@ static int qs_write_input(uint64_t size,uint64_t old) {
 }
 #endif
 
+static void qs_log_module(const char *path,const uint8_t digest[32],int tested) {
+    static const char hex[]="0123456789abcdef";
+    char hash[65];
+    for (unsigned i=0;i<32;i++) {
+        hash[2*i]=hex[digest[i]>>4];
+        hash[2*i+1]=hex[digest[i]&15];
+    }
+    hash[64]=0;
+    lg("Selected %s (%s) SHA-256 %s",path,tested ? "tested" : "untested",hash);
+}
+
 /* Check the separate file once per game launch, including when a module of
    the same name is already loaded. Missing files are a normal stock launch. */
 static void qs_begin_launch(const char *title) {
@@ -60,15 +71,16 @@ static void qs_begin_launch(const char *title) {
     qs_selected_offsets=(struct qs_offsets){0};
     if (!game_title_known(title)) return;
     const char *selected=QS_MODULE_PATH;
-    enum qs_module_result result=qs_verify_module(selected,QS_MODULE_BYTES,qs_module_sha256,&qs_selected_offsets);
+    struct qs_module_info file;
+    enum qs_module_result result=qs_verify_module(selected,QS_MODULE_BYTES,qs_module_sha256,&file);
     if (result!=QS_FILE_OK) {
-        struct qs_offsets other={0};
+        struct qs_module_info other;
         enum qs_module_result alt=qs_verify_module(QS_ALT_MODULE_PATH,QS_MODULE_BYTES,qs_module_sha256,&other);
         /* Prefer a tested revision in either folder. Break ties in favour of VI-QSSR. */
         if (alt==QS_FILE_OK || (alt==QS_FILE_UNTESTED && result!=QS_FILE_UNTESTED) ||
             result==QS_FILE_MISSING) {
             selected=QS_ALT_MODULE_PATH;
-            qs_selected_offsets=other;
+            file=other;
             result=alt;
         }
     }
@@ -76,7 +88,9 @@ static void qs_begin_launch(const char *title) {
     case QS_FILE_OK:
     case QS_FILE_UNTESTED:
         qs_module_path=selected;
+        qs_selected_offsets=file.offsets;
         qs_available=1;
+        qs_log_module(selected,file.sha256,result==QS_FILE_OK);
         if (result==QS_FILE_UNTESTED)
             notify("Untested QSSR module. Visual glitches or crashes are possible.");
         break;
