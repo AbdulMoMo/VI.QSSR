@@ -1,4 +1,5 @@
-/* Base PS5 renderer, PPSA01547 01.003.001. */
+/* Base PS5 renderer, GTA VI 01.003.001. */
+#include "game_build.h"
 #include "qssr.h"
 #include "exports.h"
 #include "data_qssr.h"
@@ -57,7 +58,7 @@ static void qs_begin_launch(const char *title) {
     qs_available=0;
     qs_module_path=NULL;
     qs_selected_offsets=(struct qs_offsets){0};
-    if (strcmp(title,"PPSA01547")) return;
+    if (!game_title_known(title)) return;
     const char *selected=QS_MODULE_PATH;
     enum qs_module_result result=qs_verify_module(selected,QS_MODULE_BYTES,qs_module_sha256,&qs_selected_offsets);
     if (result!=QS_FILE_OK) {

@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
+#ifdef _MSC_VER
+typedef int pid_t;
+#endif
 #include "data_qssr.h"
 #include "qssr/qssr.h"
 #include "qssr/exports.h"
@@ -151,10 +154,18 @@ int main(void) {
         memcpy(&original,qs_routes[i].before,8); memcpy(&adjusted,qs_routes[i].after,8);
         assert(original==(6236ull<<20) && adjusted==(6160ull<<20));
     }
-    for (unsigned i=QS_POOL_START;i<QS_POOL_START+QS_POOL_COUNT;i++) {
-        reset(); bytes[i][0]^=1; assert(!qs_publish(&higher) && !writes);
-        qs_start(); assert(!writes && !qs_installed);
+    const char *const titles[]={"PPSA01547","PPSA38500"};
+    for (unsigned t=0;t<sizeof titles/sizeof *titles;t++) {
+        reset(); qs_begin_launch(titles[t]); qs_start();
+        assert(qs_available && qs_installed && writes==NR);
+        for (unsigned i=0;i<NR;i++) {
+            reset(); qs_begin_launch(titles[t]); bytes[i][0]^=1;
+            assert(!qs_publish(&higher) && !writes);
+            qs_start(); assert(!writes && !qs_installed);
+        }
     }
+    assert(!game_title_known("PPSA385001") && !game_title_known("PPSA29660"));
+    puts("PPSA01547 and PPSA38500 accept the shared renderer and reject changes at every site");
     reset(); model=0; qs_start(); assert(!writes);
     reset(); pro=1; qs_start(); assert(!writes);
     reset(); live=1; qs_start(); assert(!writes);
@@ -203,10 +214,10 @@ int main(void) {
         else assert(strstr(notice,primary==QS_FILE_MISSING ? QS_ALT_MODULE_PATH : QS_MODULE_PATH));
         assert(!reads && !lookups && !stops && !writes);
         file_result=QS_FILE_OK;
-        qs_begin_launch("PPSA38500");
+        qs_begin_launch("PPSA00000");
         qs_start();
         assert(checked==3 && !qs_available && !reads && !lookups && !stops && !writes);
-        qs_begin_launch("PPSA01547");
+        qs_begin_launch("PPSA38500");
         qs_start();
         assert(checked==4 && qs_available && qs_installed && writes==NR && notice_count==1);
     }
