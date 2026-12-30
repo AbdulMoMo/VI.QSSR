@@ -15,6 +15,14 @@ Requires a jailbroken base PS5. VI.QSSR currently supports only GTA VI **01.003.
 
 VI.QSSR always saves settings and logs in `/data/VI-QSSR/`.
 
+## Image quality
+
+GTA VI renders the scene at the selected input resolution. QSSR then upscales it to the output resolution. Lower input resolutions can make fine details and ray-traced effects look softer.
+
+| Native 1440p (TAA) | QSSR (1080p → 1440p) |
+| :---: | :---: |
+| [![Scooter and palm trees at native 1440p](images/native-1440p.png)](images/native-1440p.png) | [![Same scene upscaled from 1080p to 1440p with QSSR](images/qssr-1080p-to-1440p.png)](images/qssr-1080p-to-1440p.png) |
+
 ## Module compatibility
 
 VI.QSSR was tested with version **1.1** of `libScePsmlMfsr2b.prx`.
